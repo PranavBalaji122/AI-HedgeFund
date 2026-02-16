@@ -1,0 +1,17 @@
+# Trading loop config (Person A). Rebalance daily; predictions every 1 min.
+
+schedule:
+  tick_interval_seconds: 60
+  rebalance_time_utc: "14:30"   # daily rebalance
+
+universe:
+  symbols: ["AAPL", "GOOGL", "MSFT"]
+  max_positions: 10
+
+risk:
+  max_position_pct: 0.25
+  max_daily_turnover_pct: 0.5
+  no_trade_symbols: []   # policy gate: never trade these
+
+sim_exchange:
+  base_url: "${SIM_EXCHANGE_URL}"

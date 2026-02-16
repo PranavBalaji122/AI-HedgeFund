@@ -1,0 +1,90 @@
+# AI HedgeFund — run all services locally.
+# Copy configs/.env.example to .env and set Snowflake + secrets.
+# Usage: docker compose up -d
+
+services:
+  sim_exchange:
+    build:
+      context: .
+      dockerfile: services/sim_exchange/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  ingestion:
+    build:
+      context: .
+      dockerfile: services/ingestion/Dockerfile
+    env_file: .env
+    environment:
+      - SNOWFLAKE_ACCOUNT=${SNOWFLAKE_ACCOUNT}
+      - SNOWFLAKE_USER=${SNOWFLAKE_USER}
+      - SNOWFLAKE_PASSWORD=${SNOWFLAKE_PASSWORD}
+      - SNOWFLAKE_WAREHOUSE=${SNOWFLAKE_WAREHOUSE}
+      - SNOWFLAKE_DATABASE=${SNOWFLAKE_DATABASE}
+      - SNOWFLAKE_SCHEMA=${SNOWFLAKE_SCHEMA}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    depends_on:
+      sim_exchange:
+        condition: service_healthy
+    # Run on schedule or one-off; for 1-min bars use cron or external scheduler
+
+  features:
+    build:
+      context: .
+      dockerfile: services/features/Dockerfile
+    ports:
+      - "8001:8000"
+    env_file: .env
+    environment:
+      - SNOWFLAKE_ACCOUNT=${SNOWFLAKE_ACCOUNT}
+      - SNOWFLAKE_USER=${SNOWFLAKE_USER}
+      - SNOWFLAKE_PASSWORD=${SNOWFLAKE_PASSWORD}
+      - SNOWFLAKE_WAREHOUSE=${SNOWFLAKE_WAREHOUSE}
+      - SNOWFLAKE_DATABASE=${SNOWFLAKE_DATABASE}
+      - SNOWFLAKE_SCHEMA=${SNOWFLAKE_SCHEMA}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+
+  modeling:
+    build:
+      context: .
+      dockerfile: services/modeling/Dockerfile
+    ports:
+      - "8002:8000"
+    env_file: .env
+    environment:
+      - SNOWFLAKE_ACCOUNT=${SNOWFLAKE_ACCOUNT}
+      - SNOWFLAKE_USER=${SNOWFLAKE_USER}
+      - SNOWFLAKE_PASSWORD=${SNOWFLAKE_PASSWORD}
+      - SNOWFLAKE_WAREHOUSE=${SNOWFLAKE_WAREHOUSE}
+      - SNOWFLAKE_DATABASE=${SNOWFLAKE_DATABASE}
+      - SNOWFLAKE_SCHEMA=${SNOWFLAKE_SCHEMA}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+
+  trading_loop:
+    build:
+      context: .
+      dockerfile: services/trading_loop/Dockerfile
+    env_file: .env
+    environment:
+      - SNOWFLAKE_ACCOUNT=${SNOWFLAKE_ACCOUNT}
+      - SNOWFLAKE_USER=${SNOWFLAKE_USER}
+      - SNOWFLAKE_PASSWORD=${SNOWFLAKE_PASSWORD}
+      - SNOWFLAKE_WAREHOUSE=${SNOWFLAKE_WAREHOUSE}
+      - SNOWFLAKE_DATABASE=${SNOWFLAKE_DATABASE}
+      - SNOWFLAKE_SCHEMA=${SNOWFLAKE_SCHEMA}
+      - SIM_EXCHANGE_URL=http://sim_exchange:8000
+      - FEATURES_SERVICE_URL=http://features:8000
+      - MODEL_SERVICE_URL=http://modeling:8000
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    depends_on:
+      - sim_exchange
+      - features
+      - modeling
+    # In prod: run as cron every 1 min or as long-lived job

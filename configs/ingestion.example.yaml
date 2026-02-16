@@ -1,0 +1,14 @@
+# Ingestion job config (Person B). Copy to ingestion/config.yaml or pass as env.
+
+sources:
+  bars:
+    symbols: ["AAPL", "GOOGL", "MSFT"]
+    # provider: ... (e.g. polygon, iex)
+  news:
+    # provider: ...
+quality_checks:
+  bars:
+    max_null_pct: 0.0
+    max_volume_zero_pct: 0.05
+  news:
+    require_title: true
